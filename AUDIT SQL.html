@@ -1,0 +1,341 @@
+<html>
+<head>
+<body>
+<h1 align="center" > SQL for US AUDIT </h1>
+<p>
+<p>
+<hr>
+<h2> SQL Setting </h2>
+
+connection name : LARA_mirror<p>
+user: sce_visu<p>
+pass: sce_visu<p>
+host name : 10.0.135.89<p>
+port      : 1801<p>
+
+service name : QUERY<p>
+
+<hr>
+<h3>NIKE FAC </h2>
+
+Select ed_cnt.bol_number,ed_cnt.shipcomp_code,ed_cnt.resource_code,ja.full_name from EDI_container_tracking ED_CNT inner join job_addresses ja on ed_cnt.bol_number = ja.job_reference where ed_cnt.pty_code = 230 and FULL_NAME Like ('NIKE%')and ed_cnt.movement_code in ('X1', 'FAC') and ed_cnt.shipcomp_code IN ('0001','0015');
+<p>
+
+<br>
+<p>APL : - nike.APL-CSR@apl.com
+<p>CMA : - usa.nike@usa.cma-cgm.com
+</br>
+<hr>
+<h3> PENDING XRX-XOF - RUN EVERY DAY </h3>
+<p>
+Send it to : RUBY Michelle - NOR <usa.mruby@usa.cma-cgm.com>; TORRELL Jeanne - NOR <usa.jtorrell@usa.cma-cgm.com>; CRAFT Ashley - NOR <usa.acraft@usa.cma-cgm.com>; PHILLIPS Tyler - NOR <usa.tphillips@usa.cma-cgm.com>
+<p>
+<br>
+
+select ect.status_date "MOVE DT", ect.depot_code "Terminal",ja1.full_name "SHIPPER",ect.job_reference "BOOKING",
+ect.resource_code "CONTAINER#", 
+c.description "Workflow Status Desc",
+wf.datestamp "WorkFlow Date",
+ect.translated_movement_code "STS", ect.remarks, 
+dm.message_text "Error MSg",
+ect.voyage_reference,ect.edi_trading_partner,emh.created_date_time
+from edi_container_tracking ect
+inner join edi_message_header emh on emh.control_num = ect.control_num 
+inner join job_addresses ja1 on ja1.job_reference = ect.job_reference and ja1.address_type = 'SHP' 
+inner join workflow_status_history wf on wf.job_reference = ect.job_reference 
+inner join codes c on c.code_value = wf.status and c.code_type = 'WKF' 
+inner join edi_error_control eec on eec.control_num = ect.control_num and eec.edi_sequence = ect.edi_sequence
+inner join dynamic_messages dm on to_number(eec.message_id) = dm.message_id
+where ect.pty_code = '230' and ect.control_num = emh.control_num 
+and emh.status not in (0, 3) 
+and ect.translated_movement_code in ('XRX', 'XOF') 
+and (ect.job_reference like 'NAM%' or ect.job_reference like 'OCE%')
+and wf.datestamp =
+       (select Max(datestamp)
+         from workflow_status_history
+         where job_reference = wf.job_reference)
+order by emh.created_date_time, ect.remarks asc
+<hr>
+
+
+<p>
+<br>
+<p>
+<br>
+<h3> MOS without Booking </h3>
+select * from con_tracking  where con_location not like ('US___S%') and con_status like('MOS')and con_location like ('US%')  and job_reference IS NULL and container_number not like ('___J%') and container_number not like ('___G%') and container_number not like ('CGMU%')and TRANSIENT_MOD_USER_ID NOT LIKE ('SCE') AND SHIPCOMP_CODE in ('0001') and  status_date between to_date('20-05-2018 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('31-05-2018 23:59:59','DD-MM-YYYY HH24:MI:SS');
+<br>
+<p>
+<h3> MOE without Booking </h3>
+select container_number,con_status,con_location,JOB_reference,POINT_DISCH,status_date,voyage_reference,SHIPCOMP_CODE from con_tracking where con_status IN ('MOE') and CON_LOCATION LIKE ('US%') and job_reference IS NULL and SHIPCOMP_CODE in ('0015')and DATE_STAMP between to_date('12-07-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('27-07-2019 23:59:59','DD-MM-YYYY HH24:MI:SS') and POINT_DISCH like ('US%');  
+<br>
+<p>
+<h3> XOF ISSUE </h3>
+
+select
+cct.container_number,
+cct.con_location,
+cct.con_status,
+cct.status_date,
+cct.job_reference,
+jh.voyage_reference,
+vp.etb_date,
+cct.status_date - vp.etb_date "Difference"
+
+from
+con_current_tracking cct
+inner join job_headers jh on jh.job_reference = cct.job_reference
+inner join voyage_ports vp on vp.voyage_reference = jh.voyage_reference and vp.point_code = jh.point_load 
+           and vp.schedule_type = 'OPS' and vp.omit_flag not in 'Y'
+           
+where
+
+substr(jh.point_load, 1, 2) = 'US' and jh.job_status not in ('9') and cct.con_status = 'XOF'
+and (cct.status_date - vp.etb_date) <= -4
+
+order by "Difference"
+<p>
+<br>
+<h3> MEXICO - CANADA Booking Locator</h3>
+
+select job_reference,BOL_Date,SHIPPING_TYPE,job_status,Point_load,point_disch from job_headers where BOL_Date between to_date('01-01-18') and to_date('31-01-18') and Point_load like ('US%') and Point_disch like ('MX%') AND SHIPPING_TYPE in ('E E') 
+<p>
+<br>
+<h3> NT-IRI without B/L </h3>
+
+select container_number,con_status,con_location,JOB_reference,POINT_DISCH,status_date,SHIPCOMP_CODE,TRANSIENT_MOD_USER_ID from con_tracking where con_status IN ('IRI') and CON_LOCATION LIKE ('US%')  and job_reference IS NULL and SHIPCOMP_CODE in ('0001')and  TRANSIENT_MOD_USER_ID NOT LIKE ('SCE') and DATE_STAMP between to_date('05-06-2018 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('14-06-2018 23:59:59','DD-MM-YYYY HH24:MI:SS');
+
+<p>
+<br>
+<p>
+<hr>
+<h3> VESSEL ISSUE in EDI 230 </h3>
+
+select ect.resource_code,ect.movement_code,ect.full_empty_flag,ect.vessel_name ,vs.full_name, ect.voyage_reference,ect.job_reference,ect.translated_movement_code,jh.voyage_reference,vr.vessel,remarks from edi_container_tracking ect inner join job_headers jh on jh.job_reference = ect.job_reference inner join voyages vr on vr.voyage_reference = jh.voyage_reference inner join vessels vs on vr.vessel = vs.vessel where pty_code = '230' and movement_code IN ('XOF','AE') and full_empty_flag IN('L')
+<p>
+<b>Use Below format : -
+
+Please note container ________ is showing full loaded in vessel _____ but booking _____is showing updated with vessel _____ 
+
+Please check and update the booking on correct vessel to validate XOF move.</b> 
+<p>
+
+<hr>
+
+<p>
+
+<h3> Live EDI Dept. Wise </h3>
+
+select emh.created_date_time, ect.resource_code, ect.remarks, ect.movement_code, ect.full_empty_flag, ect.status_date, ect.status_time, ect.voyage_reference, ect.operator_code, ect.job_reference, ect.depot_code, ect.to_depot, ect.edi_trading_partner, ect.translated_movement_code,ect.shipcomp_code from edi_container_tracking ect, edi_message_header emh where ect.pty_code = '230' and ect.control_num = emh.control_num and emh.status not in (0, 3) order by emh.created_date_time, ect.remarks asc
+
+
+<p>
+
+<h3> CELLMARK SQL - Strategic.Accounts@apl.com </h3>
+<p>
+
+Select ed_cnt.pty_code,ed_cnt.resource_code,ed_cnt.job_reference, ja.bkg_pty_name,ja.bkg_pty_code,ed_cnt.depot_code,ed_cnt.movement_code from EDI_container_tracking ed_cnt inner join job_headers ja on ed_cnt.job_reference = ja.job_reference WHERE PTY_CODE = '230'and ja.bkg_pty_code IN ('0000959392','0001954312','0005350200','0003358180','0005394597','0003917893','0003257802','0005350279','0004837113','0001755986','0005147298','0001505846','0003621705','0000143824','0003697089');
+<p>
+
+<b>RFI for Cellmark - Strategic.Accounts@apl.com</b>
+
+<p>
+<br>
+<hr>
+
+<h3> MAC recon </h3>
+
+select status_date, container_number, con_Status,con_location from con_tracking where con_status IN ('MAC') and con_location like ('US%') and status_date between to_date('20-03-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('28-03-2019 23:59:59','DD-MM-YYYY HH24:MI:SS')  and container_number IN ('CMAU123456')
+
+<hr>
+
+<h3> SCAC ABCD Finder</h3>
+<p>
+SELECT DATE_STAMP,con_status,CONTAINER_NUMBER, SCAC, CON_LOCATION,text_line FROM CON_TRACKING WHERE con_location like ('USSAVMGPA%') and DATE_STAMP between to_date('11-02-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('19-02-2019 23:59:59','DD-MM-YYYY HH24:MI:SS') and con_status in ('TAF','IFC') and SCAC like ('ABCD')
+
+<p>
+<br>
+<hr>
+<p>ALL DEPT. </p>
+('1356','363','435','753','21','1402','1403','489','1285','168','294','374','347','348','349','15','38','1700','119','156','1077','1204','426','943','108','139','143','1567','313','1649',
+'373','159','1196','715','716','1243','1713','520','177','595','765','971','490','420','67','827','1361','230','364','EHQ','1538','1390','14','148','1659','180','244','28','486')
+
+</p>
+
+<hr>
+
+
+
+<hr>
+<p> EDI move updated </p>
+
+
+select TRANSIENT_MOD_USER_ID as USERNAME,CONTAINER_NUMBER,to_char(transient_creation_date,'DD-MM-YYYY HH24:MI:SS'),
+to_char(TRANSIENT_MOD_DATE,'DD-MM-YYYY HH24:MI:SS') as DATES,CON_STATUS,CON_LOCATION,DESTINATION,TRANSIENT_CREATION_USER_ID, shipcomp_code,
+to_char(TRANSIENT_MOD_DATE,'DD/MM/YY'), TRANSIENT_MOD_DEPARTMENT FROM SCE.CON_TRACKING 
+where  TRANSIENT_MOD_DEPARTMENT in ('230') and TRANSIENT_MOD_DATE between to_date('01-02-2019 00:00:00','DD-MM-YYYY HH24:MI:SS')
+and to_date('02-02-2019 23:59:59','DD-MM-YYYY HH24:MI:SS')and TRANSIENT_MOD_USER_ID NOT IN ('SCE')
+
+<p>
+<hr>
+
+<p>EDI DELETED Moves</p>
+
+Select USER_ID as USERNAME,RESOURCE_CODE,to_char(TRANSIENT_MOD_DATE,'DD-MM-YYYY HH:MI AM') as DATES ,to_char(DATE_STAMP,'DD-MM-YYYY HH:MI AM'),shipcomp_code,TRANSLATED_MOVEMENT_CODE,DEPOT_CODE,TO_DEPOT,EDI_TRADING_PARTNER, to_char(DATE_STAMP,'MM/DD/YY'),PTY_CODE 
+FROM EDI_CONTAINER_TRACKING_BLOCKED 
+where PTY_CODE IN ('230')
+and DATE_STAMP between to_date('01-02-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('02-02-2019 23:59:59','DD-MM-YYYY HH24:MI:SS') and USER_ID NOT IN ('SCE')
+
+</hr>
+
+<hr>
+
+<p> Manual Move created </p>
+
+select LOGON_ID as USERNAME,CONTAINER_NUMBER,CON_STATUS,shipcomp_code,to_char(STATUS_date,'DD/MM/YY')  as DATES,CON_LOCATION, to_char(DATE_STAMP,'DD/MM/YY'),CREATION_DEPARTMENT FROM SCE.CON_TRACKING
+where CREATION_DEPARTMENT in ('230') and DATE_STAMP between to_date('01-02-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('02-02-2019 23:59:59','DD-MM-YYYY HH24:MI:SS');
+
+<p>
+</hr>
+
+<hr>
+<P> Manual Modified </p>
+
+select MODIFY_ID as USERNAME,CONTAINER_NUMBER,shipcomp_code,CON_STATUS,to_char(status_date,'DD/MM/YY') as DATES,CON_LOCATION, to_char(Modify_date,'DD/MM/YY'), MODIFICATION_DEPARTMENT FROM SCE.CON_TRACKING  
+where MODIFICATION_DEPARTMENT IN ('230')
+and  MODIFY_DATE  between to_date('01-02-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('02-02-2019 23:59:59','DD-MM-YYYY HH24:MI:SS') AND MODIFY_ID NOT IN('SCE');
+
+</hr>
+
+
+<hr>
+<P> Manual Deleted </p>
+
+select CONTAINER_NUMBER,CON_LOCATION,CON_STATUS,DELETION_USER_ID,DELETION_DATE,LOGON_ID,shipcomp_code,status_date from CON_TRACKING_DELETIONS where DELETION_DATE between to_date('15-02-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('16-02-2019 23:59:59','DD-MM-YYYY HH24:MI:SS') and DELETION_DEPARTMENT in ('230') and CONTAINER_NUMBER IN ('ABCD')
+
+</hr>
+
+<hr><h2> Empty Booking Report </h2></p>
+
+select jh.job_reference,jh.shipping_type,jh.LOGON_ID,jh.available_date,jh.Point_load,fx.branch_code from job_headers jh inner join  flex_user_companies fx on jh.logon_id = fx.logon_id where jh.available_date between to_date('01-09-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('30-09-2019 23:59:59','DD-MM-YYYY HH24:MI:SS') and jh.movement_type IN ('M')and jh.shipping_type IN ('E E') and jh.Point_load like ('US%') and fx.branch_code IN ('SSC')
+
+<p>
+<hr>
+
+<h2> APL Manually updated By SSC </h2>
+
+select LOGON_ID as USERNAME,CONTAINER_NUMBER,CON_STATUS,shipcomp_code,to_char(STATUS_date,'MM/DD/YY') as DATES,CON_LOCATION, to_char(DATE_STAMP,'MM/DD/YY'),CREATION_DEPARTMENT FROM SCE.CON_TRACKING where CREATION_DEPARTMENT in ('230') and DATE_STAMP between to_date('10-04-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('11-04-2019 23:59:59','DD-MM-YYYY HH24:MI:SS') and con_location like ('USLAX%') and shipcomp_code IN ('0015') and LOGON_ID not in ('GUANDERSON','JDELATORRE','MPORRAS','TMEYER');
+
+<hr>
+
+<H2> Street turn DOM </h2><p>
+
+<p>select container_number, con_location, status_date, con_status ,text_line from con_tracking where con_location like ('US%') and status_date between to_date('20-01-2020 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('04-02-2020 23:59:59','DD-MM-YYYY HH24:MI:SS') and con_status IN ('MOS') and text_line like ('DOM%')
+
+<br>
+<p> select status_date,con_status,container_number,con_location from con_tracking where container_number IN ('SEGU5379489') and con_status IN ('REX') and Con_location like ('US%') and status_date between to_date('01-05-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('04-06-2019 23:59:59','DD-MM-YYYY HH24:MI:SS')
+<br>
+<hr>
+<br>
+
+<h2> Booking Wise MOS-XRX-XOF </h2>
+<p>
+
+Select ed_cnt.pty_code,ed_cnt.shipcomp_code,ed_cnt.resource_code,ed_cnt.job_reference,ed_cnt.translated_movement_code,ed_cnt.depot_code,ja.special_instructions,ja.address_type,ja.full_name,ed_cnt.remarks,jd.PACKAGE_CODE, 
+Case when jd.PACKAGE_CODE like ('%R%') then 'RFI to Export Reefer ' 
+when jd.PACKAGE_CODE like ('%F%') then 'RFI to Specialized Requests usa.specializedrequests@usa.cma-cgm.com' 
+when ja.special_instructions like ('%VIP%') then 'RFI to VIP' 
+when ja.special_instructions like ('%AFRICA%') then 'RFI to Export Africa Cargo ' 
+when ed_cnt.job_reference like ('AYU%') and ed_cnt.shipcomp_code in ('0015') then ' RFI to APL_US_CS_BKG@apl.com, APL.US.CS.Export@apl.com'
+when ja.special_instructions like ('%STAR%') then 'RFI to ExportStars ' ELSE 'CR or Booking Team' END As RFI 
+ from EDI_container_tracking ed_cnt inner join job_addresses ja on ed_cnt.job_reference = ja.job_reference Inner join job_details jd on jd.job_reference = ed_cnt.job_reference WHERE PTY_CODE = '230' and ed_cnt.translated_movement_code IN ('MOS','XRX','XOF') and ja.address_type = 'SHP'
+
+
+<p>
+
+
+
+<br>
+<hr>
+<h2> SM-New SQL For XOF and Sailing Diff. History </h2>
+<p>
+select v.service_no,cct.container_number, cct.con_location, cct.con_status, cct.status_date, cct.job_reference, jh.voyage_reference, vp.etb_date, 
+cct.status_date - vp.etb_date "Difference" from con_current_tracking cct 
+inner join job_headers jh on jh.job_reference = cct.job_reference 
+inner join voyage_ports vp on vp.voyage_reference = jh.voyage_reference and vp.point_code = jh.point_load and vp.schedule_type = 'OPS' 
+and vp.omit_flag not in 'Y' 
+inner join voyages v on v.voyage_reference = jh.voyage_reference
+where substr(jh.point_load, 1, 2) = 'US' and jh.job_status not in ('9') and cct.con_status = 'XOF' and (cct.status_date - vp.etb_date) <= -7 order by v.service_no 
+asc
+<p>
+<hr>
+
+<h2>BLK-Load Moves auto delete</h2>
+<p>
+
+select resource_code,movement_code,status_date,to_Depot from edi_container_tracking_blocked where movement_Code IN ('BLK') and to_Depot IN ('SEAPOOL') and PTY_CODE IN ('230') and DATE_STAMP between to_date('15-06-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('20-06-2019 23:59:59','DD-MM-YYYY HH24:MI:SS')
+<p>
+</br>
+
+<hr>
+<p> <h2>AE for CMA </h2><p>
+
+select emh.created_date_time, ect.resource_code, ect.remarks, ect.movement_code, ect.full_empty_flag, ect.status_date, ect.status_time, ect.voyage_reference, ect.operator_code, ect.job_reference, ect.depot_code, ect.to_depot, ect.edi_trading_partner, ect.translated_movement_code,ect.shipcomp_code from edi_container_tracking ect, edi_message_header emh where ect.pty_code = '230' and ect.control_num = emh.control_num and emh.status not in (0, 3) and ect.movement_code IN ('AE') and ect.full_empty_flag IN ('E') and ect.shipcomp_code IN ('0001') and ect.remarks IS NULL
+
+<p>
+
+<h2> BCMS </h2><p>
+
+select edi.pty_code,edi.original_location,edi.control_num,edi.resource_code,edi.translated_movement_code,ect.EDI_sequence,error_sequence,ect.message_id,edi.shipcomp_code,ect.error_parameter_1,ect.error_parameter_2,ect.error_parameter_3,ect.error_parameter_4,ect.error_parameter_5 from edi_error_control ect inner Join edi_container_tracking edi on edi.control_num = ect.control_num and edi.pty_code In ('524' , '501' , '498' , '492' , '491' , '422' , '341' , '307' , '245' , '18' , '1519' , '1234' , '1106') and ect.message_ID IN ('7107' , '7664' , '7665' , '7666' , '8312' , '9350' , '9519' , '11066' , '11067' , '11132' , '11134' , '17726' , '198858' , '457741' , '10606') and ect.EDI_sequence In ('1') and edi.original_location is null
+<p>
+
+</hr>
+<hr>
+<p> <h2> 9343 SCAC CODE Error </h2></p>
+
+select edi.control_num,edi.resource_code,edi.translated_movement_code,ect.EDI_sequence,error_sequence,ect.message_id,edi.shipcomp_code,ect.error_parameter_1,ect.error_parameter_2,ect.error_parameter_3,ect.error_parameter_4,ect.error_parameter_5 from edi_error_control ect inner Join edi_container_tracking edi on edi.control_num = ect.control_num and edi.pty_code In ('230')  and ect.message_ID IN ('13963') 
+</hr>
+
+<hr>
+
+<b>link and Delink Containers </b><p>
+
+<br>
+<p>
+<b>SQL 1 If you want to find as per booking  ( it will mostly used in US when they will update the empty bookings)</b><p>
+
+select el.creation_date,el.data_value_1,el.event_code,el.event_seq,el.key_data,el.logon_id,el.job_reference,efc.DESCRIPTION,efc.FIELD_CHARACTER_OLD,efc.FIELD_CHARACTER_NEW from EVENTS_LIST el inner join EVENT_FIELD_CHANGES efc on el.event_seq = efc.event_seq and el.job_reference IN('NAM3688415') and efc.event_code IN ('XBOOK') and efc.DESCRIPTION like('%Container%')
+<p>
+
+<h3>SQL 2 as per specific Date and Dept. Wise </h3> <p>
+
+select el.creation_date,el.data_value_1,el.event_code,el.event_seq,el.key_data,el.logon_id,el.job_reference,efc.DESCRIPTION,efc.FIELD_CHARACTER_OLD as Delink ,efc.FIELD_CHARACTER_NEW as link, el.KEY_DATA_2 as Dept from EVENTS_LIST el inner join EVENT_FIELD_CHANGES efc on el.event_seq = efc.event_seq and efc.event_code IN ('XBOOK') and efc.DESCRIPTION like('%Container%') and el.creation_date between to_date('10-11-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('10-11-2019 23:59:59','DD-MM-YYYY HH24:MI:SS') and el.KEY_DATA_2 Like('%230%')
+
+<p>
+<br>
+
+<b>SQL 3 as per Your LARA ID and Date</b><p>
+
+select el.creation_date,el.data_value_1,el.event_code,el.event_seq,el.key_data,el.logon_id,el.job_reference,efc.DESCRIPTION,efc.FIELD_CHARACTER_OLD as Delink ,efc.FIELD_CHARACTER_NEW as link, el.KEY_DATA_2 as Dept from EVENTS_LIST el inner join EVENT_FIELD_CHANGES efc on el.event_seq = efc.event_seq and efc.event_code IN ('XBOOK') and efc.DESCRIPTION like('%Container%') and el.creation_date between to_date('10-11-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('10-11-2019 23:59:59','DD-MM-YYYY HH24:MI:SS') and el.logon_id IN('LTAWADE')
+
+<p>
+<hr>
+<h3> SCAC CODE MONTHLY COUNT</h3>
+<p>
+select SP.SCAC,SP.LOGON_ID,SP.LAST_UPDATED,fx.branch_code from supplier_profile SP inner join flex_user_companies fx on SP.LOGON_ID = fx.logon_id where branch_code IN ('SSC') and SCAC NOT IN ('Null') and SP.LAST_UPDATED between to_date('23-12-2019 00:00:00','DD-MM-YYYY HH24:MI:SS') and to_date('29-12-2019 23:59:59','DD-MM-YYYY HH24:MI:SS')
+<p>
+
+<hr>
+
+Depot SQL <p>
+
+select ct.CONTAINER_NUMBER CONTAINER,ct.con_status,ct.status_date,ct.con_location, rm.resource_size,rm.resource_type from con_current_tracking ct, rm_equipment rm where ct.CON_STATUS IN ('MEA', 'MED', 'MDE', 'RWM', 'WSM', 'WRM', 'MRX', 'IFP', 'MEI', 'MIR', 'MOH') AND
+substr(ct.con_location,1,2) = 'US' AND CON_LOCATION = 'USCLEDCPG2' AND rm.resource_type not in ('GA', 'GO') AND ct.container_number = rm.rm_resource_code <p>
+
+<hr>
+
+
+
+</body>
+</head>
+</html>
